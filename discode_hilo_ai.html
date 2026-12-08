@@ -1,0 +1,1496 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Discode · Hilo Coder</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        sidebar: '#141414',
+                        canvas: '#191919',
+                        surface: '#242424',
+                        surfaceHover: '#2c2c2c',
+                        borderSubtle: '#262626',
+                        borderStrong: '#333333',
+                        textPrimary: '#ececec',
+                        textSecondary: '#8e8e8e',
+                        textMuted: '#666666',
+                        accentBlue: '#2563eb'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar for ultra-clean dark UI */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2e2e2e;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #404040;
+        }
+
+        /* Hide scrollbar on textarea when small */
+        textarea {
+            resize: none;
+        }
+        textarea:focus {
+            outline: none;
+        }
+
+        /* Subtle fade animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+
+        /* Typing pulse */
+        @keyframes pulseDot {
+            0%, 100% { opacity: 0.3; transform: scale(0.85); }
+            50% { opacity: 1; transform: scale(1); }
+        }
+        .dot-pulse-1 { animation: pulseDot 1.2s infinite ease-in-out 0s; }
+        .dot-pulse-2 { animation: pulseDot 1.2s infinite ease-in-out 0.2s; }
+        .dot-pulse-3 { animation: pulseDot 1.2s infinite ease-in-out 0.4s; }
+    </style>
+</head>
+<body class="bg-canvas text-textPrimary font-sans antialiased selection:bg-white/15 selection:text-white overflow-hidden h-screen w-screen flex">
+
+    <!-- Mobile Backdrop Overlay -->
+    <div id="mobile-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-black/60 z-20 hidden md:hidden transition-opacity"></div>
+
+    <!-- LEFT SIDEBAR -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-30 w-[260px] bg-sidebar border-r border-borderSubtle flex flex-col justify-between transform -translate-x-full md:translate-x-0 transition-transform duration-200 ease-out select-none shrink-0">
+        
+        <!-- Top Section: Utility Icons (No macOS traffic lights as requested) & Primary Nav -->
+        <div class="p-3">
+            <!-- Top Utility Row (Aligned right like reference) -->
+            <div class="flex items-center justify-between md:justify-end gap-1 mb-3 px-1 h-7">
+                <!-- Mobile close button -->
+                <button onclick="toggleSidebar(false)" class="md:hidden p-1.5 text-textSecondary hover:text-textPrimary rounded-md hover:bg-surface">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+
+                <div class="flex items-center gap-1">
+                    <!-- Search Icon -->
+                    <button onclick="openSearchModal()" title="Search projects" class="p-1.5 text-textSecondary hover:text-textPrimary rounded-md hover:bg-surface transition-colors">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="7"/>
+                            <path d="m20 20-3.5-3.5"/>
+                        </svg>
+                    </button>
+                    <!-- Filter / List Sort Icon -->
+                    <button onclick="showToast('Filtered active workspace projects')" title="Filter projects" class="p-1.5 text-textSecondary hover:text-textPrimary rounded-md hover:bg-surface transition-colors">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="4" y1="6" x2="20" y2="6"/>
+                            <line x1="7" y1="12" x2="17" y2="12"/>
+                            <line x1="10" y1="18" x2="14" y2="18"/>
+                        </svg>
+                    </button>
+                    <!-- Sidebar Collapse/Layout Icon -->
+                    <button onclick="toggleDesktopSidebar()" title="Toggle sidebar" class="p-1.5 text-textSecondary hover:text-textPrimary rounded-md hover:bg-surface transition-colors">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="16" rx="2"/>
+                            <line x1="9" y1="4" x2="9" y2="20"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Primary Navigation Links -->
+            <nav class="space-y-0.5">
+                <button onclick="startNewThread()" id="nav-new-thread" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 text-[13px] font-medium text-textPrimary hover:bg-surface rounded-lg transition-colors">
+                    <!-- Compose / New Project Icon -->
+                    <svg class="w-4 h-4 text-textSecondary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                        <path d="M18.375 2.625a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4Z"/>
+                    </svg>
+                    <span>New project</span>
+                </button>
+
+                <button onclick="switchStaticView('automations')" id="nav-automations" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 text-[13px] font-normal text-textPrimary/90 hover:bg-surface rounded-lg transition-colors">
+                    <!-- Clock / Automations Icon -->
+                    <svg class="w-4 h-4 text-textSecondary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"/>
+                        <polyline points="12 7 12 12 15 14"/>
+                    </svg>
+                    <span>Automations</span>
+                </button>
+
+                <button onclick="switchStaticView('skills')" id="nav-skills" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 text-[13px] font-normal text-textPrimary/90 hover:bg-surface rounded-lg transition-colors">
+                    <!-- Cube / Skills Icon -->
+                    <svg class="w-4 h-4 text-textSecondary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                        <polyline points="3.29 7 12 12 20.71 7"/>
+                        <line x1="12" y1="22" x2="12" y2="12"/>
+                    </svg>
+                    <span>Skills</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- Middle Section: Projects Tree (Starts empty until a new project is created) -->
+        <div class="flex-1 overflow-y-auto px-3 py-2">
+            <div class="px-2.5 mb-2 text-[11px] font-medium text-textSecondary tracking-wide">
+                Projects
+            </div>
+
+            <div id="threads-tree" class="space-y-3">
+                <!-- Populated dynamically when new projects are created -->
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 flex flex-col h-full bg-canvas relative min-w-0">
+
+        <!-- Top Header Bar -->
+        <header class="h-12 px-4 flex items-center justify-between shrink-0 z-10">
+            <div class="flex items-center gap-2 min-w-0">
+                <!-- Mobile Menu Toggle -->
+                <button onclick="toggleSidebar(true)" class="md:hidden p-1.5 -ml-1.5 text-textSecondary hover:text-textPrimary rounded-md hover:bg-surface">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                </button>
+
+                <!-- Desktop Re-open Sidebar Button (Visible only when sidebar is collapsed) -->
+                <button id="expand-sidebar-btn" onclick="toggleDesktopSidebar()" title="Show sidebar" class="hidden p-1.5 -ml-1 text-textSecondary hover:text-textPrimary rounded-md hover:bg-surface transition-colors">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="16" rx="2"/>
+                        <line x1="9" y1="4" x2="9" y2="20"/>
+                    </svg>
+                </button>
+
+                <!-- Active Project Title -->
+                <h1 id="header-title" class="text-[13.5px] font-medium text-textPrimary truncate">New project</h1>
+
+                <!-- Three Dots Menu (Visible on active projects) -->
+                <div id="header-more-wrapper" class="relative hidden">
+                    <button onclick="toggleHeaderMenu()" class="p-1 text-textSecondary hover:text-textPrimary rounded-md hover:bg-surface transition-colors">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                            <circle cx="5" cy="12" r="1.5"/>
+                            <circle cx="12" cy="12" r="1.5"/>
+                            <circle cx="19" cy="12" r="1.5"/>
+                        </svg>
+                    </button>
+                    <div id="header-dropdown" class="hidden absolute left-0 mt-1 w-44 bg-surface border border-borderStrong rounded-xl shadow-2xl py-1 z-50 text-[12.5px]">
+                        <button onclick="renameCurrentThread()" class="w-full text-left px-3 py-1.5 text-textPrimary hover:bg-surfaceHover flex items-center gap-2">
+                            <span>Rename project</span>
+                        </button>
+                        <button onclick="exportThreadMarkdown()" class="w-full text-left px-3 py-1.5 text-textPrimary hover:bg-surfaceHover flex items-center gap-2">
+                            <span>Copy transcript</span>
+                        </button>
+                        <div class="my-1 border-t border-borderSubtle"></div>
+                        <button onclick="startNewThread()" class="w-full text-left px-3 py-1.5 text-red-400 hover:bg-surfaceHover flex items-center gap-2">
+                            <span>Close project</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top-Right Action Buttons (Exact match to reference image 1) -->
+            <div class="flex items-center gap-2">
+                <!-- Terminal / Split Panel Button -->
+                <button onclick="toggleTerminalDrawer()" title="Toggle Discode Terminal" class="h-7 px-2.5 rounded-lg border border-borderStrong bg-surface/60 hover:bg-surface text-textSecondary hover:text-textPrimary transition-colors flex items-center justify-center">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="16" rx="2.5"/>
+                        <polyline points="8 10 10.5 12 8 14"/>
+                        <line x1="12.5" y1="14" x2="16" y2="14"/>
+                    </svg>
+                </button>
+
+                <!-- Upload / Export Diff Button -->
+                <button onclick="showToast('Workspace state synced with Hilo 1')" title="Sync workspace" class="h-7 px-2.5 rounded-lg border border-borderStrong bg-surface/60 hover:bg-surface text-textSecondary hover:text-textPrimary transition-colors flex items-center justify-center">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="17 8 12 3 7 8"/>
+                        <line x1="12" y1="3" x2="12" y2="15"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- WORKSPACE CONTENT AREA -->
+        <div class="flex-1 flex flex-col min-h-0 relative">
+
+            <!-- 1. EMPTY STATE ("Let's build" with Code Style Emblem) -->
+            <div id="empty-state-view" class="flex-1 flex flex-col items-center justify-center px-4 pb-16 select-none">
+                <div class="flex flex-col items-center text-center animate-fade-in">
+                    <!-- Clean Code Brackets Emblem (</>) -->
+                    <div class="mb-3.5 text-textPrimary">
+                        <svg class="w-11 h-11" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                            <!-- Left angle bracket (<) -->
+                            <polyline points="17 16 9 24 17 32"/>
+                            <!-- Right angle bracket (>) -->
+                            <polyline points="31 16 39 24 31 32"/>
+                            <!-- Forward slash (/) -->
+                            <line x1="27" y1="13" x2="21" y2="35"/>
+                        </svg>
+                    </div>
+
+                    <!-- Heading -->
+                    <h2 class="text-[22px] font-semibold tracking-tight text-textPrimary mb-2.5">
+                        Let's build
+                    </h2>
+
+                    <!-- Project Selector Pill ("Discode v" - changed from Codex) -->
+                    <div class="relative">
+                        <button onclick="toggleProjectDropdown()" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface hover:bg-surfaceHover border border-borderSubtle text-[12.5px] font-medium text-textPrimary/90 transition-colors">
+                            <svg class="w-3.5 h-3.5 text-textSecondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                            </svg>
+                            <span id="selected-project-label">Discode</span>
+                            <svg class="w-3 h-3 text-textSecondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="6 9 12 15 18 9"/>
+                            </svg>
+                        </button>
+
+                        <!-- Project Dropdown Menu -->
+                        <div id="project-dropdown" class="hidden absolute left-1/2 -translate-x-1/2 mt-1.5 w-44 bg-surface border border-borderStrong rounded-xl shadow-2xl py-1 z-30 text-left text-[12.5px]">
+                            <button onclick="selectProject('Discode')" class="w-full px-3 py-1.5 text-textPrimary hover:bg-surfaceHover flex items-center justify-between">
+                                <span>Discode</span>
+                                <span class="text-[10px] text-emerald-400">Active</span>
+                            </button>
+                            <button onclick="selectProject('ChatGPT')" class="w-full px-3 py-1.5 text-textSecondary hover:text-textPrimary hover:bg-surfaceHover flex items-center justify-between">
+                                <span>ChatGPT</span>
+                            </button>
+                            <button onclick="selectProject('OpenAI Web')" class="w-full px-3 py-1.5 text-textSecondary hover:text-textPrimary hover:bg-surfaceHover flex items-center justify-between">
+                                <span>OpenAI Web</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. ACTIVE THREAD VIEW (Reference Image 2: Right-aligned prompt card + "Worked for..." + Assistant stream) -->
+            <div id="chat-thread-view" class="hidden flex-1 overflow-y-auto px-4 sm:px-8 pt-2 pb-44 scroll-smooth">
+                <div id="messages-container" class="max-w-[740px] mx-auto space-y-6">
+                    <!-- Messages injected dynamically -->
+                </div>
+            </div>
+
+            <!-- Floating Scroll-to-Bottom Button (Matches Reference Image 2's circular down-arrow button above composer) -->
+            <button id="scroll-bottom-btn" onclick="scrollToBottom()" class="hidden fixed bottom-[118px] left-1/2 md:left-[calc(50%+130px)] -translate-x-1/2 w-7 h-7 rounded-full bg-surface border border-borderStrong shadow-lg flex items-center justify-center text-textSecondary hover:text-textPrimary hover:bg-surfaceHover transition-all z-20">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"/>
+                    <polyline points="19 12 12 19 5 12"/>
+                </svg>
+            </button>
+
+            <!-- BOTTOM COMPOSER AREA (Adapts seamlessly between New Thread & Active Follow-up modes) -->
+            <div class="w-full px-4 pb-3 pt-1 bg-gradient-to-t from-canvas via-canvas to-transparent shrink-0 z-10">
+                <div class="max-w-[740px] mx-auto">
+                    
+                    <!-- Main Rounded Input Box -->
+                    <div class="bg-surface border border-borderStrong/80 focus-within:border-white/25 rounded-[20px] px-4 pt-3 pb-2.5 shadow-xl transition-colors">
+                        <textarea 
+                            id="prompt-input" 
+                            rows="1" 
+                            placeholder="Ask anything" 
+                            class="w-full bg-transparent text-[13.5px] text-textPrimary placeholder-textSecondary/80 leading-relaxed max-h-40 overflow-y-auto"
+                            oninput="autoResizeTextarea(this)"
+                            onkeydown="handlePromptKeydown(event)"
+                        ></textarea>
+
+                        <!-- Bottom Row Inside Composer -->
+                        <div class="flex items-center justify-between mt-2.5 pt-0.5">
+                            <!-- Left Controls: + Button & Contextual Approval Pill (Shown in active thread like Image 2) -->
+                            <div class="flex items-center gap-2">
+                                <button onclick="attachContextChip()" title="Attach file or context" class="w-7 h-7 -ml-1 rounded-full hover:bg-surfaceHover text-textSecondary hover:text-textPrimary flex items-center justify-center transition-colors">
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <line x1="12" y1="5" x2="12" y2="19"/>
+                                        <line x1="5" y1="12" x2="19" y2="12"/>
+                                    </svg>
+                                </button>
+
+                                <!-- Active Thread Approval Mode Selector (Matches Image 2: "Ask for approval v") -->
+                                <button id="approval-mode-btn" onclick="cycleApprovalMode()" class="hidden items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-surfaceHover text-[12px] text-textSecondary hover:text-textPrimary transition-colors">
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="12" cy="12" r="9"/>
+                                        <path d="M9 12h6"/>
+                                    </svg>
+                                    <span id="approval-mode-text">Ask for approval</span>
+                                    <svg class="w-3 h-3 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="6 9 12 15 18 9"/>
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <!-- Right Controls: Model Badge ("Hilo 1"), Mic (in follow-up), and Circular White Send Button -->
+                            <div class="flex items-center gap-2">
+                                <!-- Model / Reasoning Pill -->
+                                <button onclick="cycleReasoningEffort()" title="Change response effort" class="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-surfaceHover text-[11.5px] text-textSecondary hover:text-textPrimary transition-colors">
+                                    <span id="hilo-status-dot" class="w-1.5 h-1.5 rounded-full bg-textMuted"></span>
+                                    <span class="font-medium text-textPrimary/90">Hilo 1</span>
+                                    <span id="reasoning-label" class="text-textMuted">High</span>
+                                    <svg class="w-3 h-3 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="6 9 12 15 18 9"/>
+                                    </svg>
+                                </button>
+                                <button onclick="openHiloModelPanel()" title="Hilo local model settings" aria-label="Hilo local model settings" class="w-7 h-7 rounded-lg hover:bg-surfaceHover text-textSecondary hover:text-textPrimary flex items-center justify-center transition-colors">
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="5" y="5" width="14" height="14" rx="2"/>
+                                        <path d="M9 9h6v6H9zM9 1v4m6-4v4M9 19v4m6-4v4M1 9h4m-4 6h4m14-6h4m-4 6h4"/>
+                                    </svg>
+                                </button>
+
+                                <!-- Mic Icon (Shown in active thread like Image 2) -->
+                                <button id="mic-btn" onclick="showToast('Voice input requires local microphone permission')" title="Voice input" class="hidden w-7 h-7 rounded-full hover:bg-surfaceHover text-textSecondary hover:text-textPrimary items-center justify-center transition-colors">
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                                        <line x1="12" y1="19" x2="12" y2="22"/>
+                                    </svg>
+                                </button>
+
+                                <button id="stop-btn" onclick="stopHiloGeneration()" title="Stop generation" aria-label="Stop generation" class="hidden w-7 h-7 rounded-full bg-surfaceHover border border-borderStrong text-textPrimary items-center justify-center transition-colors shrink-0">
+                                    <span class="w-2.5 h-2.5 rounded-[2px] bg-current"></span>
+                                </button>
+                                <!-- Circular White Up-Arrow Submit Button -->
+                                <button id="send-btn" onclick="submitPrompt()" title="Send message" class="w-7 h-7 rounded-full bg-white hover:bg-neutral-200 disabled:bg-neutral-500 text-black flex items-center justify-center transition-all shadow-sm shrink-0">
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                        <line x1="12" y1="19" x2="12" y2="5"/>
+                                        <polyline points="5 12 12 5 19 12"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer Bar Below Composer (Matches Reference Image 1: "Local  Worktree  Cloud" on left, "eb/agi" branch on right) -->
+                    <div id="composer-footer" class="flex items-center justify-between px-2 pt-2 text-[11.5px]">
+                        <div class="flex items-center gap-3.5">
+                            <button onclick="setEnvMode('Local')" id="env-Local" class="font-medium text-textPrimary transition-colors">Local</button>
+                            <button onclick="setEnvMode('Worktree')" id="env-Worktree" class="font-normal text-textSecondary hover:text-textPrimary transition-colors">Worktree</button>
+                            <button onclick="setEnvMode('Cloud')" id="env-Cloud" class="font-normal text-textSecondary hover:text-textPrimary transition-colors">Cloud</button>
+                        </div>
+
+                        <!-- Git Branch Indicator -->
+                        <button onclick="cycleGitBranch()" title="Switch git branch" class="inline-flex items-center gap-1.5 text-textSecondary hover:text-textPrimary transition-colors font-mono text-[11px]">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="6" y1="3" x2="6" y2="15"/>
+                                <circle cx="18" cy="6" r="3"/>
+                                <circle cx="6" cy="18" r="3"/>
+                                <path d="M18 9a9 9 0 0 1-9 9"/>
+                            </svg>
+                            <span id="git-branch-name">eb/agi</span>
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Collapsible Bottom Terminal Drawer (Triggered by top-right terminal icon) -->
+        <div id="terminal-drawer" class="hidden h-44 bg-[#111111] border-t border-borderSubtle px-4 py-2.5 font-mono text-[12px] text-textSecondary flex flex-col shrink-0">
+            <div class="flex items-center justify-between pb-1.5 border-b border-borderSubtle/60 mb-2">
+                <div class="flex items-center gap-2">
+                    <span class="text-textPrimary font-medium">Discode — Runtime Status</span>
+                    <span id="terminal-hilo-state" class="px-1.5 py-0.5 text-[10px] rounded bg-surface text-emerald-400">Quick mode ready</span>
+                </div>
+                <button onclick="toggleTerminalDrawer()" class="text-textSecondary hover:text-textPrimary text-xs">Close</button>
+            </div>
+            <div class="flex-1 overflow-y-auto space-y-1 text-[11.5px]">
+                <div class="text-textMuted">discode status --model hilo-1</div>
+                <div class="text-emerald-400">✓ Discode workspace interface ready on branch <span class="text-textPrimary">eb/agi</span></div>
+                <div class="text-textSecondary">• Quick fallback: <span class="text-textPrimary">available</span></div>
+                <div class="text-textSecondary">• Hilo Coder model: <span id="terminal-hilo-model" class="text-textPrimary">not loaded</span></div>
+                <div class="text-textMuted">Status panel only · no shell commands are executed here</div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- HILO LOCAL MODEL MANAGER -->
+    <div id="hilo-model-modal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center px-4 py-8" onclick="if(event.target===this) closeHiloModelPanel()">
+        <div class="w-full max-w-[440px] bg-surface border border-borderStrong rounded-2xl shadow-2xl overflow-hidden animate-fade-in">
+            <div class="px-4 py-3.5 border-b border-borderSubtle flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-7 h-7 rounded-lg bg-white/5 border border-borderStrong flex items-center justify-center text-textPrimary">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 1v4m6-4v4M9 19v4m6-4v4M1 9h4m-4 6h4m14-6h4m-4 6h4"/></svg>
+                    </div>
+                    <div>
+                        <div class="text-[13px] font-semibold text-textPrimary">Hilo local model</div>
+                        <div class="text-[11px] text-textMuted">Private, on-device coding assistant</div>
+                    </div>
+                </div>
+                <button onclick="closeHiloModelPanel()" class="w-7 h-7 rounded-lg hover:bg-surfaceHover text-textSecondary flex items-center justify-center" aria-label="Close model settings">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m18 6-12 12M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-4 space-y-4">
+                <div>
+                    <div class="text-[15px] font-semibold text-textPrimary">Hilo Coder · 0.5B</div>
+                    <div class="mt-1 text-[12px] leading-relaxed text-textSecondary">Qwen2.5-Coder-Instruct, 4-bit quantized. Designed for short code generation, debugging, explanations, and small refactors.</div>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="rounded-xl bg-canvas border border-borderSubtle p-2.5"><div class="text-[15px] font-semibold text-textPrimary">~265 MB</div><div class="text-[10px] text-textMuted mt-0.5">First download</div></div>
+                    <div class="rounded-xl bg-canvas border border-borderSubtle p-2.5"><div class="text-[15px] font-semibold text-textPrimary">~945 MB</div><div class="text-[10px] text-textMuted mt-0.5">GPU memory</div></div>
+                    <div class="rounded-xl bg-canvas border border-borderSubtle p-2.5"><div class="text-[15px] font-semibold text-textPrimary">4K</div><div class="text-[10px] text-textMuted mt-0.5">Context window</div></div>
+                </div>
+                <div class="rounded-xl border border-borderSubtle bg-canvas p-3 space-y-1.5">
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-[11px] text-textSecondary">Model status</span>
+                        <span id="hilo-model-status" class="text-[11px] text-textPrimary font-medium">Not downloaded</span>
+                    </div>
+                    <div id="hilo-model-support" class="text-[11px] leading-relaxed text-textSecondary">Nothing will download until you press the download button. Hilo stays in quick fallback mode otherwise.</div>
+                </div>
+                <div id="hilo-progress-wrap" class="hidden space-y-2">
+                    <div class="flex items-center justify-between gap-2 text-[11px]">
+                        <span id="hilo-progress-label" class="text-textSecondary truncate">Preparing model…</span>
+                        <span id="hilo-progress-percent" class="text-textPrimary tabular-nums shrink-0">0%</span>
+                    </div>
+                    <div class="w-full h-1.5 rounded-full bg-[#111111] overflow-hidden"><div id="hilo-progress-bar" class="h-full w-0 rounded-full bg-white transition-[width] duration-200"></div></div>
+                    <div class="text-[10px] text-textMuted">Keep this tab open while the model downloads and initializes.</div>
+                </div>
+                <div class="text-[10.5px] leading-relaxed text-textMuted">Performance safeguard: model loading is manual and runs in a background worker. It needs WebGPU and about 1 GB of available graphics memory. The browser caches the model after a successful download. Devices without suitable GPU support stay on quick mode.</div>
+                <div class="flex items-center gap-2 pt-1">
+                    <button id="hilo-model-action" onclick="loadHiloModel()" class="flex-1 h-9 rounded-xl bg-white hover:bg-neutral-200 disabled:bg-neutral-500 text-black text-[12px] font-semibold transition-colors">Download & load</button>
+                    <button id="hilo-model-cancel" onclick="cancelHiloLoad()" class="hidden h-9 px-3 rounded-xl bg-surfaceHover border border-borderStrong text-textPrimary text-[12px] hover:bg-[#343434]">Cancel</button>
+                    <button onclick="closeHiloModelPanel()" class="h-9 px-3 rounded-xl bg-surfaceHover border border-borderStrong text-textSecondary text-[12px] hover:text-textPrimary">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SEARCH MODAL (Triggered by Sidebar Search Icon) -->
+    <div id="search-modal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-start justify-center pt-20 px-4" onclick="if(event.target===this) closeSearchModal()">
+        <div class="w-full max-w-md bg-surface border border-borderStrong rounded-2xl shadow-2xl overflow-hidden animate-fade-in">
+            <div class="flex items-center gap-2.5 px-3.5 py-3 border-b border-borderSubtle">
+                <svg class="w-4 h-4 text-textSecondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input id="search-input" type="text" placeholder="Search Discode projects..." oninput="filterSearchThreads(this.value)" class="w-full bg-transparent text-[13px] text-textPrimary placeholder-textSecondary focus:outline-none">
+                <button onclick="closeSearchModal()" class="text-[11px] text-textMuted hover:text-textPrimary px-1.5 py-0.5 rounded bg-canvas">ESC</button>
+            </div>
+            <div id="search-results" class="max-h-64 overflow-y-auto p-1.5 space-y-0.5">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- SUBTLE TOAST NOTIFICATION -->
+    <div id="toast" class="fixed top-14 right-4 bg-surface border border-borderStrong text-textPrimary text-[12px] px-3.5 py-2 rounded-xl shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 z-50 flex items-center gap-2">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+        <span id="toast-message">Action completed</span>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * DISCODE STATE & PROJECT DATA (Starts empty until a new project is created)
+         * ============================================================================
+         */
+        const appState = {
+            activeThreadId: null, // null = "New project" empty state ("Let's build")
+            selectedProject: 'Discode',
+            envMode: 'Local',
+            gitBranches: ['eb/agi', 'main', 'feat/hilo-1-engine'],
+            gitBranchIndex: 0,
+            approvalModes: ['Ask for approval', 'Auto-apply edits', 'Full sandbox'],
+            approvalIndex: 0,
+            reasoningLevels: ['High', 'Medium', 'Fast'],
+            reasoningIndex: 0,
+            desktopSidebarOpen: true,
+            hiloModelLoaded: false,
+            hiloModelLoading: false,
+            hiloGenerating: false,
+            hiloWorker: null,
+            hiloEngine: null,
+            hiloStopRequested: false,
+            hiloRequestId: 0,
+            hiloCurrentThread: null,
+            hiloCurrentAssistant: null,
+            hiloStartedAt: 0,
+            hiloRenderTimer: null,
+
+            // Starts completely empty; projects are added dynamically when created
+            folders: []
+        };
+
+        /**
+         * ============================================================================
+         * HILO QUICK FALLBACK
+         * A transparent non-LLM fallback used until the optional coding model loads.
+         * ============================================================================
+         */
+        const Hilo1Engine = {
+            generate(promptText) {
+                const greeting = /^(hi|hello|hey|yo|good morning|good afternoon|good evening)\b/i.test(promptText.trim());
+                if (greeting) {
+                    return {
+                        workedTime: 'under 1s',
+                        intro: 'Hey! I’m Hilo. The quick local mode is ready.',
+                        paragraphs: ['Load **Hilo Coder · 0.5B** from the model button beside the Hilo control to enable real on-device code generation.']
+                    };
+                }
+                return {
+                    workedTime: 'under 1s',
+                    intro: '**Hilo quick mode is active, but the coding model is not loaded.**',
+                    paragraphs: [
+                        'I have not generated code or changed any project files. Open the Hilo model settings and choose **Download & load** to enable the local coding model.',
+                        'The first download is about **265 MB**. It is optional, cached by the browser after loading, and only runs on devices with supported WebGPU hardware.'
+                    ]
+                };
+            }
+        };
+
+        /**
+         * ============================================================================
+         * CORE UI & PROJECT NAVIGATION
+         * ============================================================================
+         */
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function formatInlineMarkdown(text) {
+            return escapeHtml(text)
+                .replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-textPrimary">$1</strong>')
+                .replace(/`(.+?)`/g, '<code class="px-1.5 py-0.5 mx-0.5 rounded bg-surface border border-borderStrong/80 font-mono text-[12px] text-textPrimary">$1</code>');
+        }
+
+        // Markdown renderer for model replies. User/model text is escaped before HTML is added.
+        function formatAssistantMarkdown(source) {
+            const codeBlocks = [];
+            let html = escapeHtml(String(source || '')).replace(/```([a-zA-Z0-9_+#.-]*)\n([\s\S]*?)```/g, (match, language, code) => {
+                const token = `@@HILO_CODE_${codeBlocks.length}@@`;
+                const lang = language ? `<span class="absolute right-3 top-2 text-[10px] uppercase tracking-wide text-textMuted">${language}</span>` : '';
+                codeBlocks.push(`<pre class="relative overflow-x-auto rounded-xl border border-borderStrong bg-[#101010] p-3 my-2 text-[12px] leading-relaxed font-mono text-[#d4d4d4]"><code>${code.replace(/\n$/, '')}</code>${lang}</pre>`);
+                return token;
+            });
+            html = html
+                .replace(/`([^`\n]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-surface border border-borderStrong/80 font-mono text-[12px] text-textPrimary">$1</code>')
+                .replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-textPrimary">$1</strong>')
+                .replace(/(^|\n)([-*])\s+([^\n]+)/g, '$1<span class="inline-block ml-2 mr-1 text-textMuted">•</span>$3')
+                .replace(/\n/g, '<br>');
+            codeBlocks.forEach((block, index) => { html = html.replace(`@@HILO_CODE_${index}@@`, block); });
+            return html;
+        }
+
+        function findActiveThread() {
+            if (!appState.activeThreadId) return null;
+            for (const folder of appState.folders) {
+                const found = folder.threads.find(t => t.id === appState.activeThreadId);
+                if (found) return found;
+            }
+            return null;
+        }
+
+        // Render Sidebar Projects Tree
+        function renderSidebarThreads() {
+            const container = document.getElementById('threads-tree');
+            container.innerHTML = '';
+
+            if (appState.folders.length === 0) {
+                container.innerHTML = `
+                    <div class="px-2.5 py-2 text-[12px] text-textMuted select-none">
+                        No projects yet
+                    </div>
+                `;
+                return;
+            }
+
+            appState.folders.forEach(folder => {
+                const folderEl = document.createElement('div');
+                folderEl.className = 'space-y-0.5';
+
+                // Folder Header Row
+                const headerBtn = document.createElement('button');
+                headerBtn.onclick = () => {
+                    folder.expanded = !folder.expanded;
+                    renderSidebarThreads();
+                };
+                headerBtn.className = 'w-full flex items-center gap-2 px-2.5 py-1 text-[13px] font-medium text-textPrimary/90 hover:bg-surface rounded-lg transition-colors text-left group';
+                headerBtn.innerHTML = `
+                    <svg class="w-3.5 h-3.5 text-textSecondary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                    </svg>
+                    <span class="truncate flex-1">${escapeHtml(folder.name)}</span>
+                `;
+                folderEl.appendChild(headerBtn);
+
+                // Folder Projects List
+                if (folder.expanded) {
+                    const listEl = document.createElement('div');
+                    listEl.className = 'space-y-0.5 mt-0.5';
+
+                    folder.threads.forEach(thread => {
+                        const isActive = appState.activeThreadId === thread.id;
+                        const btn = document.createElement('button');
+                        btn.onclick = () => openThread(thread.id);
+                        btn.className = `w-full flex items-center gap-2 pl-4 pr-2.5 py-1.5 text-[12.5px] rounded-lg transition-colors text-left ${
+                            isActive
+                                ? 'bg-surface text-textPrimary font-medium'
+                                : 'text-textPrimary/80 hover:bg-surface/70 hover:text-textPrimary font-normal'
+                        }`;
+
+                        const dotHtml = thread.unread
+                            ? `<span class="w-1.5 h-1.5 rounded-full bg-accentBlue shrink-0 -ml-2"></span>`
+                            : `<span class="w-1.5 shrink-0 -ml-2"></span>`;
+
+                        btn.innerHTML = `
+                            ${dotHtml}
+                            <span class="truncate">${escapeHtml(thread.title)}</span>
+                        `;
+                        listEl.appendChild(btn);
+                    });
+
+                    folderEl.appendChild(listEl);
+                }
+
+                container.appendChild(folderEl);
+            });
+        }
+
+        // Open a specific project
+        function openThread(threadId) {
+            appState.activeThreadId = threadId;
+            const thread = findActiveThread();
+            if (!thread) return;
+
+            thread.unread = false;
+            toggleSidebar(false);
+
+            document.getElementById('header-title').textContent = thread.title;
+            document.getElementById('header-more-wrapper').classList.remove('hidden');
+
+            document.getElementById('empty-state-view').classList.add('hidden');
+            document.getElementById('chat-thread-view').classList.remove('hidden');
+            document.getElementById('scroll-bottom-btn').classList.remove('hidden');
+
+            // Switch composer to follow-up mode (Reference Image 2)
+            const promptInput = document.getElementById('prompt-input');
+            promptInput.placeholder = 'Ask for follow-up changes';
+
+            const approvalBtn = document.getElementById('approval-mode-btn');
+            approvalBtn.classList.remove('hidden');
+            approvalBtn.classList.add('inline-flex');
+
+            const micBtn = document.getElementById('mic-btn');
+            micBtn.classList.remove('hidden');
+            micBtn.classList.add('flex');
+
+            document.getElementById('composer-footer').classList.add('hidden');
+
+            renderSidebarThreads();
+            renderMessages(thread);
+            scrollToBottom();
+        }
+
+        // Return to Empty "Let's build" State
+        function startNewThread() {
+            appState.activeThreadId = null;
+            toggleSidebar(false);
+
+            document.getElementById('header-title').textContent = 'New project';
+            document.getElementById('header-more-wrapper').classList.add('hidden');
+            document.getElementById('header-dropdown').classList.add('hidden');
+
+            document.getElementById('chat-thread-view').classList.add('hidden');
+            document.getElementById('scroll-bottom-btn').classList.add('hidden');
+            document.getElementById('empty-state-view').classList.remove('hidden');
+
+            // Adapt Composer back to New Project Style
+            const promptInput = document.getElementById('prompt-input');
+            promptInput.placeholder = 'Ask anything';
+            promptInput.value = '';
+            autoResizeTextarea(promptInput);
+
+            document.getElementById('approval-mode-btn').classList.add('hidden');
+            document.getElementById('approval-mode-btn').classList.remove('inline-flex');
+            document.getElementById('mic-btn').classList.add('hidden');
+            document.getElementById('mic-btn').classList.remove('flex');
+            document.getElementById('composer-footer').classList.remove('hidden');
+
+            renderSidebarThreads();
+            promptInput.focus();
+        }
+
+        // Render Messages inside Active Project
+        function renderMessages(thread) {
+            const container = document.getElementById('messages-container');
+            container.innerHTML = '';
+
+            thread.messages.forEach((msg, idx) => {
+                if (msg.role === 'user') {
+                    const userWrap = document.createElement('div');
+                    userWrap.className = 'flex justify-end animate-fade-in';
+
+                    const lines = msg.content.split('\n');
+                    const isLong = lines.length > 6 || msg.content.length > 320;
+                    const collapsedText = isLong ? msg.content.slice(0, 260) + '...' : msg.content;
+
+                    const card = document.createElement('div');
+                    card.className = 'max-w-[85%] sm:max-w-[72%] bg-surface border border-borderSubtle rounded-2xl px-4 py-3 text-[13.5px] text-textPrimary leading-relaxed whitespace-pre-wrap';
+
+                    const textSpan = document.createElement('div');
+                    textSpan.textContent = isLong ? collapsedText : msg.content;
+                    card.appendChild(textSpan);
+
+                    if (isLong) {
+                        let expanded = false;
+                        const toggleBtn = document.createElement('button');
+                        toggleBtn.className = 'mt-2 inline-flex items-center gap-1 text-[12px] text-textSecondary hover:text-textPrimary transition-colors';
+                        toggleBtn.innerHTML = `<span>Show more</span><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>`;
+                        toggleBtn.onclick = () => {
+                            expanded = !expanded;
+                            textSpan.textContent = expanded ? msg.content : collapsedText;
+                            toggleBtn.innerHTML = expanded
+                                ? `<span>Show less</span><svg class="w-3 h-3 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>`
+                                : `<span>Show more</span><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>`;
+                        };
+                        card.appendChild(toggleBtn);
+                    }
+
+                    userWrap.appendChild(card);
+                    container.appendChild(userWrap);
+                } else if (msg.role === 'assistant') {
+                    const assistantWrap = document.createElement('div');
+                    assistantWrap.className = 'space-y-3 text-[13.5px] text-textPrimary/95 leading-relaxed animate-fade-in';
+
+                    // "Worked for Xm Ys v" expandable trace header (Reference Image 2)
+                    const traceBtn = document.createElement('button');
+                    traceBtn.className = 'inline-flex items-center gap-1 text-[12px] text-textSecondary hover:text-textPrimary transition-colors';
+                    traceBtn.innerHTML = `
+                        <span>Worked for ${escapeHtml(msg.workedTime || '12s')}</span>
+                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                    `;
+                    const traceDetails = document.createElement('div');
+                    traceDetails.className = 'hidden pl-3 border-l border-borderStrong text-[12px] text-textSecondary space-y-1 py-1 font-mono';
+                    traceDetails.innerHTML = `
+                        <div>• Engine: ${escapeHtml(msg.modelLabel || (appState.hiloModelLoaded ? 'Hilo Coder 0.5B' : 'Hilo quick fallback'))}</div>
+                        <div>• Inference: ${msg.modelLabel ? 'on this device' : 'no language model loaded'}</div>
+                        <div>• Workspace files are not changed by chat replies</div>
+                    `;
+                    traceBtn.onclick = () => traceDetails.classList.toggle('hidden');
+
+                    assistantWrap.appendChild(traceBtn);
+                    assistantWrap.appendChild(traceDetails);
+
+                    // Intro & Body Paragraphs
+                    const bodyDiv = document.createElement('div');
+                    bodyDiv.className = 'space-y-3';
+
+                    if (typeof msg.content === 'string') {
+                        const contentDiv = document.createElement('div');
+                        contentDiv.className = 'whitespace-normal break-words';
+                        contentDiv.innerHTML = formatAssistantMarkdown(msg.content || '');
+                        bodyDiv.appendChild(contentDiv);
+                    } else {
+                        if (msg.intro) {
+                            const pIntro = document.createElement('p');
+                            pIntro.innerHTML = formatInlineMarkdown(msg.intro);
+                            bodyDiv.appendChild(pIntro);
+                        }
+                        (msg.paragraphs || []).forEach(pText => {
+                            const p = document.createElement('p');
+                            p.innerHTML = formatInlineMarkdown(pText);
+                            bodyDiv.appendChild(p);
+                        });
+                    }
+
+                    assistantWrap.appendChild(bodyDiv);
+                    container.appendChild(assistantWrap);
+                } else if (msg.role === 'thinking') {
+                    const thinkingWrap = document.createElement('div');
+                    thinkingWrap.className = 'flex items-center gap-2 text-[12.5px] text-textSecondary py-1 animate-fade-in';
+                    thinkingWrap.innerHTML = `
+                        <span>Hilo 1 is working</span>
+                        <span class="inline-flex gap-1">
+                            <span class="w-1 h-1 rounded-full bg-textSecondary dot-pulse-1"></span>
+                            <span class="w-1 h-1 rounded-full bg-textSecondary dot-pulse-2"></span>
+                            <span class="w-1 h-1 rounded-full bg-textSecondary dot-pulse-3"></span>
+                        </span>
+                    `;
+                    container.appendChild(thinkingWrap);
+                }
+            });
+        }
+
+        function submitPrompt() {
+            if (appState.hiloGenerating) return;
+            const input = document.getElementById('prompt-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            input.value = '';
+            autoResizeTextarea(input);
+
+            let thread = findActiveThread();
+
+            // If starting from "New project" empty state, create the workspace folder and new project
+            if (!thread) {
+                const title = text.split('\n')[0].slice(0, 34) + (text.length > 34 ? '...' : '');
+                const newThread = {
+                    id: 'project-' + Date.now(),
+                    title: title || 'Untitled project',
+                    unread: false,
+                    workedTime: '3s',
+                    messages: []
+                };
+
+                let targetFolder = appState.folders.find(f => f.name === appState.selectedProject);
+                if (!targetFolder) {
+                    targetFolder = {
+                        id: 'folder-' + appState.selectedProject.toLowerCase().replace(/\s+/g, '-'),
+                        name: appState.selectedProject,
+                        expanded: true,
+                        threads: []
+                    };
+                    appState.folders.push(targetFolder);
+                }
+
+                targetFolder.expanded = true;
+                targetFolder.threads.unshift(newThread);
+
+                openThread(newThread.id);
+                thread = newThread;
+            }
+
+            // Append User Message
+            thread.messages.push({
+                role: 'user',
+                content: text
+            });
+
+            // Do not queue overlapping generations on small local hardware.
+            if (appState.hiloGenerating) return;
+
+            thread.messages.push({ role: 'thinking' });
+            renderMessages(thread);
+            scrollToBottom();
+
+            if (appState.hiloModelLoaded && appState.hiloWorker) {
+                startHiloModelReply(thread);
+            } else {
+                setTimeout(() => {
+                    thread.messages = thread.messages.filter(m => m.role !== 'thinking');
+                    const reply = Hilo1Engine.generate(text);
+                    thread.messages.push({
+                        role: 'assistant',
+                        workedTime: reply.workedTime,
+                        intro: reply.intro,
+                        paragraphs: reply.paragraphs,
+                        modelLabel: 'Hilo quick fallback'
+                    });
+                    renderMessages(thread);
+                    scrollToBottom();
+                }, 120);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * HILO CODER RUNTIME
+         * Qwen2.5-Coder 0.5B, 4-bit, served through WebLLM/WebGPU in a dedicated worker.
+         * No model files are fetched until the user explicitly presses Download & load.
+         * ============================================================================
+         */
+        const HILO_MODEL_ID = 'Qwen2.5-Coder-0.5B-Instruct-q4f16_1-MLC';
+        const HILO_MODEL_LABEL = 'Qwen2.5-Coder 0.5B';
+
+        function updateHiloModelUI() {
+            const dot = document.getElementById('hilo-status-dot');
+            const status = document.getElementById('hilo-model-status');
+            const action = document.getElementById('hilo-model-action');
+            const cancel = document.getElementById('hilo-model-cancel');
+            const terminal = document.getElementById('terminal-hilo-model');
+            const terminalState = document.getElementById('terminal-hilo-state');
+            if (dot) {
+                dot.className = 'w-1.5 h-1.5 rounded-full ' + (appState.hiloModelLoaded ? 'bg-emerald-400' : appState.hiloModelLoading ? 'bg-amber-400' : 'bg-textMuted');
+            }
+            if (status) status.textContent = appState.hiloModelLoaded ? 'Loaded · ready' : appState.hiloModelLoading ? 'Loading…' : 'Not loaded';
+            if (action) {
+                action.textContent = appState.hiloModelLoaded ? 'Unload model' : appState.hiloModelLoading ? 'Loading…' : 'Download & load';
+                action.disabled = appState.hiloModelLoading;
+            }
+            if (cancel) cancel.classList.toggle('hidden', !appState.hiloModelLoading);
+            if (terminal) terminal.textContent = appState.hiloModelLoaded ? 'loaded · on-device' : appState.hiloModelLoading ? 'loading…' : 'not loaded';
+            if (terminalState) terminalState.textContent = appState.hiloModelLoaded ? 'Coder ready' : appState.hiloModelLoading ? 'Loading model' : 'Quick mode ready';
+        }
+
+        function openHiloModelPanel() {
+            document.getElementById('hilo-model-modal').classList.remove('hidden');
+            updateHiloModelUI();
+            if (!appState.hiloModelLoading && !appState.hiloModelLoaded) {
+                document.getElementById('hilo-model-support').textContent = 'Checking device support is done only when you press Download & load. Nothing downloads just by opening this panel.';
+            }
+        }
+
+        function closeHiloModelPanel() {
+            document.getElementById('hilo-model-modal').classList.add('hidden');
+        }
+
+        async function inspectHiloDevice() {
+            if (!window.isSecureContext) {
+                return { ok: false, reason: 'For browser GPU safety, open Discode from HTTPS or http://localhost rather than a plain file:// address.' };
+            }
+            if (!navigator.gpu) {
+                return { ok: false, reason: 'This browser does not expose WebGPU. Hilo will stay in quick mode so it does not fall back to slow CPU inference.' };
+            }
+            let adapter;
+            try {
+                adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+            } catch (error) {
+                return { ok: false, reason: 'The browser could not initialize a graphics adapter. Hilo will stay in quick mode.' };
+            }
+            if (!adapter) {
+                return { ok: false, reason: 'No compatible WebGPU adapter was found. Hilo will stay in quick mode.' };
+            }
+            const memory = Number(navigator.deviceMemory || 0);
+            if (memory && memory < 6) {
+                return { ok: false, reason: `This device reports about ${memory} GB of system memory. To avoid slowing the device, Hilo Coder is not enabled below 6 GB RAM.` };
+            }
+            const cores = Number(navigator.hardwareConcurrency || 0);
+            if (cores && cores <= 2) {
+                return { ok: false, reason: 'This device reports 2 or fewer CPU threads. The model is disabled here to keep the interface responsive.' };
+            }
+            try {
+                if (navigator.storage && navigator.storage.estimate) {
+                    const estimate = await navigator.storage.estimate();
+                    if (estimate.quota && Number.isFinite(estimate.usage)) {
+                        const free = estimate.quota - estimate.usage;
+                        if (free < 380 * 1024 * 1024) {
+                            return { ok: false, reason: 'The browser reports less than 380 MB of available site storage. Free browser storage before downloading the model.' };
+                        }
+                    }
+                }
+            } catch (error) {
+                // Storage estimates are advisory; some browsers do not expose them.
+            }
+            const adapterName = adapter.info && adapter.info.description ? adapter.info.description : 'WebGPU adapter';
+            return { ok: true, reason: `Compatible WebGPU adapter found (${adapterName}). The model still needs about 945 MB of free graphics memory.` };
+        }
+
+        function createHiloWorker() {
+            // WebLLM's official worker handler runs model inference off the UI thread.
+            const workerSource = `
+                import { WebWorkerMLCEngineHandler } from 'https://esm.run/@mlc-ai/web-llm@0.2.89';
+                const handler = new WebWorkerMLCEngineHandler();
+                self.onmessage = (message) => handler.onmessage(message);
+            `;
+            const blob = new Blob([workerSource], { type: 'text/javascript' });
+            const url = URL.createObjectURL(blob);
+            const worker = new Worker(url, { type: 'module', name: 'hilo-coder-worker' });
+            worker.__hiloBlobUrl = url;
+            return worker;
+        }
+
+        function setHiloProgress(progress, text) {
+            const wrap = document.getElementById('hilo-progress-wrap');
+            const bar = document.getElementById('hilo-progress-bar');
+            const label = document.getElementById('hilo-progress-label');
+            const percent = document.getElementById('hilo-progress-percent');
+            wrap.classList.remove('hidden');
+            const value = Math.max(0, Math.min(100, Math.round((Number(progress) || 0) * 100)));
+            bar.style.width = value + '%';
+            percent.textContent = value + '%';
+            label.textContent = text || 'Preparing model…';
+        }
+
+        async function loadHiloModel() {
+            if (appState.hiloModelLoaded) {
+                if (appState.hiloGenerating) {
+                    showToast('Stop the current reply before unloading Hilo Coder');
+                    return;
+                }
+                unloadHiloModel();
+                return;
+            }
+            if (appState.hiloModelLoading) return;
+            const support = document.getElementById('hilo-model-support');
+            const action = document.getElementById('hilo-model-action');
+            if (action) { action.disabled = true; action.textContent = 'Checking device…'; }
+            support.textContent = 'Checking WebGPU, available memory, and browser storage…';
+            const capability = await inspectHiloDevice();
+            if (!capability.ok) {
+                support.textContent = capability.reason;
+                if (action) { action.disabled = false; action.textContent = 'Not available on this device'; }
+                showToast('Hilo Coder stayed off to protect device performance');
+                return;
+            }
+            support.textContent = capability.reason + ' The first download is about 265 MB. Your prompts stay in this browser; model files come from the WebLLM model host.';
+            appState.hiloModelLoading = true;
+            updateHiloModelUI();
+            setHiloProgress(0, 'Starting background worker…');
+            try {
+                // Import the thin WebLLM controller on the page; model loading and inference run in the worker.
+                const webllm = await import('https://esm.run/@mlc-ai/web-llm@0.2.89');
+                if (!appState.hiloModelLoading) return; // User cancelled while the runtime was loading.
+                appState.hiloWorker = createHiloWorker();
+                appState.hiloWorker.addEventListener('error', (event) => {
+                    if (appState.hiloWorker) {
+                        appState.hiloModelLoading = false;
+                        appState.hiloModelLoaded = false;
+                        if (appState.hiloGenerating && appState.hiloCurrentAssistant) {
+                            appState.hiloCurrentAssistant.content = 'The Hilo background worker stopped unexpectedly. Reload the model and try again.';
+                            finishHiloGeneration(appState.hiloRequestId, false);
+                        }
+                        support.textContent = 'The background worker failed. Check HTTPS/localhost, WebGPU support, and network access to the model library. ' + String(event.message || '').slice(0, 160);
+                        updateHiloModelUI();
+                    }
+                });
+                appState.hiloEngine = await webllm.CreateWebWorkerMLCEngine(
+                    appState.hiloWorker,
+                    HILO_MODEL_ID,
+                    {
+                        initProgressCallback: (progress) => {
+                            if (appState.hiloModelLoading) setHiloProgress(progress.progress, progress.text);
+                        }
+                    }
+                );
+                if (!appState.hiloModelLoading) {
+                    if (appState.hiloWorker) appState.hiloWorker.terminate();
+                    appState.hiloWorker = null;
+                    appState.hiloEngine = null;
+                    return;
+                }
+                appState.hiloModelLoading = false;
+                appState.hiloModelLoaded = true;
+                setHiloProgress(1, 'Model ready · cached in this browser');
+                updateHiloModelUI();
+                support.textContent = 'Hilo Coder is loaded on this device. Model files are cached by the browser for later sessions.';
+                showToast('Hilo Coder is ready on this device');
+            } catch (error) {
+                if (!appState.hiloModelLoading) return; // Ignore a cancelled load.
+                appState.hiloModelLoading = false;
+                appState.hiloModelLoaded = false;
+                appState.hiloEngine = null;
+                if (appState.hiloWorker) {
+                    const url = appState.hiloWorker.__hiloBlobUrl;
+                    appState.hiloWorker.terminate();
+                    if (url) URL.revokeObjectURL(url);
+                }
+                appState.hiloWorker = null;
+                support.textContent = 'Model could not load: ' + String(error.message || error).slice(0, 240) + '. Hilo quick mode remains available.';
+                updateHiloModelUI();
+                showToast('Hilo model failed to load');
+            }
+        }
+
+        function cancelHiloLoad() {
+            if (!appState.hiloModelLoading) return;
+            if (appState.hiloWorker) {
+                const url = appState.hiloWorker.__hiloBlobUrl;
+                appState.hiloWorker.terminate();
+                if (url) URL.revokeObjectURL(url);
+            }
+            appState.hiloWorker = null;
+            appState.hiloEngine = null;
+            appState.hiloModelLoading = false;
+            appState.hiloModelLoaded = false;
+            document.getElementById('hilo-model-support').textContent = 'Model loading was cancelled. Hilo quick mode is still available.';
+            document.getElementById('hilo-progress-wrap').classList.add('hidden');
+            updateHiloModelUI();
+        }
+
+        function unloadHiloModel() {
+            if (appState.hiloGenerating) stopHiloGeneration();
+            if (appState.hiloWorker) {
+                const url = appState.hiloWorker.__hiloBlobUrl;
+                appState.hiloWorker.terminate();
+                if (url) URL.revokeObjectURL(url);
+            }
+            appState.hiloWorker = null;
+            appState.hiloEngine = null;
+            appState.hiloModelLoaded = false;
+            appState.hiloModelLoading = false;
+            document.getElementById('hilo-model-support').textContent = 'The model is unloaded from GPU memory. The browser keeps the downloaded files cached, so loading it again should not require the full download.';
+            document.getElementById('hilo-progress-wrap').classList.add('hidden');
+            updateHiloModelUI();
+            showToast('Hilo Coder unloaded from GPU memory');
+        }
+
+        function buildHiloMessages(thread) {
+            const system = `You are Hilo, a practical coding assistant inside Discode. Speak like a focused coding agent: direct, calm, technically precise, and concise. Start with the actual result or key diagnosis, then provide the smallest correct implementation. Prioritize working code, clear fixes, debugging steps, and small maintainable changes. When the user asks for code, provide complete runnable examples or a precise patch in fenced code blocks. Explain important assumptions briefly. When debugging, identify the likely cause before proposing the fix. Prefer practical steps and concrete file names. Do not pad answers with fake progress logs. IMPORTANT LIMITS: you cannot inspect the user's actual filesystem, edit files, execute terminal commands, run tests, or access a live browser from this chat UI unless the user explicitly provides the relevant content or tools. Never claim you changed files, ran tests, inspected a repository, or verified code when you did not. Say what the user should run to verify code. If the request is underspecified, make a sensible safe assumption and mention it. Keep the answer readable.`;
+            const recent = thread.messages.filter(message => message.role === 'user' || message.role === 'assistant').slice(-6);
+            let remainingChars = 6500;
+            const history = [];
+            for (let i = recent.length - 1; i >= 0; i--) {
+                const message = recent[i];
+                let content = String(message.content || [message.intro || '', ...(message.paragraphs || [])].join('\n\n'));
+                const cap = message.role === 'user' && i === recent.length - 1 ? 3600 : 1500;
+                content = content.slice(-cap);
+                if (content.length > remainingChars) content = content.slice(-remainingChars);
+                if (!content) continue;
+                history.unshift({ role: message.role, content });
+                remainingChars -= content.length;
+                if (remainingChars <= 0) break;
+            }
+            return [{ role: 'system', content: system }, ...history];
+        }
+
+        function startHiloModelReply(thread) {
+            if (!appState.hiloWorker || !appState.hiloModelLoaded) return;
+            appState.hiloGenerating = true;
+            appState.hiloCurrentThread = thread;
+            appState.hiloStartedAt = performance.now();
+            appState.hiloRequestId += 1;
+            const requestId = appState.hiloRequestId;
+            thread.messages = thread.messages.filter(message => message.role !== 'thinking');
+            const modelMessages = buildHiloMessages(thread);
+            const assistantMessage = {
+                role: 'assistant',
+                content: '',
+                workedTime: '0s',
+                modelLabel: HILO_MODEL_LABEL,
+                requestId
+            };
+            thread.messages.push(assistantMessage);
+            appState.hiloCurrentAssistant = assistantMessage;
+            updateHiloGenerationUI();
+            renderMessages(thread);
+            scrollToBottom();
+            const effort = appState.reasoningLevels[appState.reasoningIndex];
+            const generationSettings = effort === 'Fast' ? { maxTokens: 256, temperature: 0.18 } : effort === 'Medium' ? { maxTokens: 352, temperature: 0.2 } : { maxTokens: 448, temperature: 0.2 };
+            appState.hiloStopRequested = false;
+            runHiloGeneration(requestId, modelMessages, generationSettings);
+        }
+
+        async function runHiloGeneration(requestId, messages, settings) {
+            try {
+                const stream = await appState.hiloEngine.chat.completions.create({
+                    messages,
+                    stream: true,
+                    temperature: settings.temperature,
+                    top_p: 0.85,
+                    max_tokens: settings.maxTokens
+                });
+                for await (const chunk of stream) {
+                    if (!appState.hiloGenerating || requestId !== appState.hiloRequestId) break;
+                    const token = chunk && chunk.choices && chunk.choices[0] && chunk.choices[0].delta ? (chunk.choices[0].delta.content || '') : '';
+                    if (token) handleHiloToken({ requestId, token });
+                }
+                finishHiloGeneration(requestId, appState.hiloStopRequested);
+            } catch (error) {
+                if (appState.hiloGenerating && requestId === appState.hiloRequestId && appState.hiloCurrentAssistant) {
+                    appState.hiloCurrentAssistant.content = 'The local model hit an inference error: ' + String(error.message || error).slice(0, 220) + '. Try a shorter prompt or unload and reload Hilo Coder.';
+                    finishHiloGeneration(requestId, appState.hiloStopRequested);
+                }
+            }
+        }
+
+        function handleHiloToken(data) {
+            if (!appState.hiloGenerating || data.requestId !== appState.hiloRequestId || !appState.hiloCurrentAssistant) return;
+            appState.hiloCurrentAssistant.content += data.token;
+            if (appState.hiloRenderTimer) return;
+            appState.hiloRenderTimer = setTimeout(() => {
+                appState.hiloRenderTimer = null;
+                const thread = appState.hiloCurrentThread;
+                if (thread) {
+                    renderMessages(thread);
+                    scrollToBottom();
+                }
+            }, 100);
+        }
+
+        function formatHiloDuration(milliseconds) {
+            const seconds = Math.max(1, Math.round(milliseconds / 1000));
+            return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+        }
+
+        function finishHiloGeneration(requestId, stopped) {
+            if (!appState.hiloGenerating || (requestId && requestId !== appState.hiloRequestId)) return;
+            const thread = appState.hiloCurrentThread;
+            if (appState.hiloRenderTimer) {
+                clearTimeout(appState.hiloRenderTimer);
+                appState.hiloRenderTimer = null;
+            }
+            if (appState.hiloCurrentAssistant) {
+                appState.hiloCurrentAssistant.workedTime = formatHiloDuration(performance.now() - appState.hiloStartedAt);
+                if (stopped && appState.hiloCurrentAssistant.content) appState.hiloCurrentAssistant.content += '\n\n*Generation stopped.*';
+                if (!appState.hiloCurrentAssistant.content.trim()) appState.hiloCurrentAssistant.content = stopped ? 'Generation stopped.' : 'The model returned an empty response. Try a shorter prompt.';
+            }
+            appState.hiloGenerating = false;
+            appState.hiloStopRequested = false;
+            appState.hiloCurrentThread = null;
+            appState.hiloCurrentAssistant = null;
+            updateHiloGenerationUI();
+            if (thread) {
+                renderMessages(thread);
+                scrollToBottom();
+            }
+        }
+
+        function updateHiloGenerationUI() {
+            const send = document.getElementById('send-btn');
+            const stop = document.getElementById('stop-btn');
+            if (send) send.classList.toggle('hidden', appState.hiloGenerating);
+            if (stop) {
+                stop.classList.toggle('hidden', !appState.hiloGenerating);
+                stop.classList.toggle('flex', appState.hiloGenerating);
+            }
+        }
+
+        function stopHiloGeneration() {
+            if (!appState.hiloGenerating || !appState.hiloEngine) return;
+            appState.hiloStopRequested = true;
+            try {
+                const interruption = appState.hiloEngine.interruptGenerate();
+                if (interruption && typeof interruption.catch === 'function') interruption.catch(() => {});
+            } catch (error) {
+                finishHiloGeneration(appState.hiloRequestId, true);
+            }
+        }
+
+        // Release worker resources when the tab is closed or refreshed.
+        window.addEventListener('beforeunload', () => {
+            if (appState.hiloWorker) appState.hiloWorker.terminate();
+            appState.hiloEngine = null;
+        });
+
+        /**
+         * ============================================================================
+         * COMPOSER, DROPDOWNS & SIDEBAR CONTROLS
+         * ============================================================================
+         */
+        function autoResizeTextarea(el) {
+            el.style.height = 'auto';
+            el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+        }
+
+        function handlePromptKeydown(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                submitPrompt();
+            }
+        }
+
+        function scrollToBottom() {
+            const view = document.getElementById('chat-thread-view');
+            if (view && !view.classList.contains('hidden')) {
+                view.scrollTop = view.scrollHeight;
+            }
+        }
+
+        function toggleSidebar(open) {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('mobile-backdrop');
+            if (open) {
+                sidebar.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+
+        function toggleDesktopSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const expandBtn = document.getElementById('expand-sidebar-btn');
+            appState.desktopSidebarOpen = !appState.desktopSidebarOpen;
+
+            if (appState.desktopSidebarOpen) {
+                sidebar.classList.remove('md:hidden');
+                expandBtn.classList.add('hidden');
+            } else {
+                sidebar.classList.add('md:hidden');
+                expandBtn.classList.remove('hidden');
+            }
+        }
+
+        function toggleProjectDropdown() {
+            document.getElementById('project-dropdown').classList.toggle('hidden');
+        }
+
+        function selectProject(name) {
+            appState.selectedProject = name;
+            document.getElementById('selected-project-label').textContent = name;
+            document.getElementById('project-dropdown').classList.add('hidden');
+            showToast(`Switched workspace to ${name}`);
+        }
+
+        function toggleHeaderMenu() {
+            document.getElementById('header-dropdown').classList.toggle('hidden');
+        }
+
+        function toggleTerminalDrawer() {
+            document.getElementById('terminal-drawer').classList.toggle('hidden');
+        }
+
+        function setEnvMode(mode) {
+            appState.envMode = mode;
+            ['Local', 'Worktree', 'Cloud'].forEach(m => {
+                const el = document.getElementById('env-' + m);
+                if (m === mode) {
+                    el.className = 'font-medium text-textPrimary transition-colors';
+                } else {
+                    el.className = 'font-normal text-textSecondary hover:text-textPrimary transition-colors';
+                }
+            });
+            showToast(`Execution environment: ${mode}`);
+        }
+
+        function cycleGitBranch() {
+            appState.gitBranchIndex = (appState.gitBranchIndex + 1) % appState.gitBranches.length;
+            const branch = appState.gitBranches[appState.gitBranchIndex];
+            document.getElementById('git-branch-name').textContent = branch;
+            showToast(`Switched branch to ${branch}`);
+        }
+
+        function cycleApprovalMode() {
+            appState.approvalIndex = (appState.approvalIndex + 1) % appState.approvalModes.length;
+            document.getElementById('approval-mode-text').textContent = appState.approvalModes[appState.approvalIndex];
+        }
+
+        function cycleReasoningEffort() {
+            appState.reasoningIndex = (appState.reasoningIndex + 1) % appState.reasoningLevels.length;
+            document.getElementById('reasoning-label').textContent = appState.reasoningLevels[appState.reasoningIndex];
+        }
+
+        function attachContextChip() {
+            const input = document.getElementById('prompt-input');
+            input.value += (input.value ? ' ' : '') + '@discode/workspace ';
+            input.focus();
+            autoResizeTextarea(input);
+        }
+
+        function switchStaticView(type) {
+            const label = type.charAt(0).toUpperCase() + type.slice(1);
+            const promptInput = document.getElementById('prompt-input');
+            startNewThread();
+            promptInput.value = `Show available ${label.toLowerCase()} in ${appState.selectedProject}`;
+            submitPrompt();
+        }
+
+        function exportThreadMarkdown() {
+            document.getElementById('header-dropdown').classList.add('hidden');
+            const thread = findActiveThread();
+            if (!thread) return;
+            const text = thread.messages.map(m => `[${m.role.toUpperCase()}]\n${m.content || [m.intro || '', ...(m.paragraphs || [])].join('\n\n')}`).join('\n\n---\n\n');
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('Project transcript copied to clipboard');
+        }
+
+        function renameCurrentThread() {
+            document.getElementById('header-dropdown').classList.add('hidden');
+            const thread = findActiveThread();
+            if (!thread) return;
+            thread.title = thread.title.endsWith(' (v2)') ? thread.title.replace(' (v2)', '') : thread.title + ' (v2)';
+            document.getElementById('header-title').textContent = thread.title;
+            renderSidebarThreads();
+            showToast('Project title updated');
+        }
+
+        /**
+         * ============================================================================
+         * SEARCH MODAL & TOAST HELPERS
+         * ============================================================================
+         */
+        function openSearchModal() {
+            const modal = document.getElementById('search-modal');
+            const input = document.getElementById('search-input');
+            modal.classList.remove('hidden');
+            input.value = '';
+            filterSearchThreads('');
+            setTimeout(() => input.focus(), 30);
+        }
+
+        function closeSearchModal() {
+            document.getElementById('search-modal').classList.add('hidden');
+        }
+
+        function filterSearchThreads(query) {
+            const resultsEl = document.getElementById('search-results');
+            resultsEl.innerHTML = '';
+            const q = query.toLowerCase().trim();
+            let count = 0;
+
+            appState.folders.forEach(folder => {
+                folder.threads.forEach(thread => {
+                    if (!q || thread.title.toLowerCase().includes(q) || folder.name.toLowerCase().includes(q)) {
+                        count++;
+                        const item = document.createElement('button');
+                        item.onclick = () => {
+                            closeSearchModal();
+                            openThread(thread.id);
+                        };
+                        item.className = 'w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-surfaceHover text-left transition-colors';
+                        item.innerHTML = `
+                            <span class="text-[12.5px] text-textPrimary truncate pr-3">${escapeHtml(thread.title)}</span>
+                            <span class="text-[11px] text-textSecondary shrink-0">${escapeHtml(folder.name)}</span>
+                        `;
+                        resultsEl.appendChild(item);
+                    }
+                });
+            });
+
+            if (count === 0) {
+                resultsEl.innerHTML = `<div class="px-3 py-4 text-center text-[12px] text-textMuted">No projects found</div>`;
+            }
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2200);
+        }
+
+        // Close dropdowns when clicking outside
+        document.addEventListener('click', (e) => {
+            const projDrop = document.getElementById('project-dropdown');
+            if (projDrop && !projDrop.parentElement.contains(e.target)) {
+                projDrop.classList.add('hidden');
+            }
+            const headerDrop = document.getElementById('header-dropdown');
+            const headerWrap = document.getElementById('header-more-wrapper');
+            if (headerDrop && headerWrap && !headerWrap.contains(e.target)) {
+                headerDrop.classList.add('hidden');
+            }
+        });
+
+        // Global ESC key handler
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeSearchModal();
+                closeHiloModelPanel();
+                document.getElementById('project-dropdown').classList.add('hidden');
+                document.getElementById('header-dropdown').classList.add('hidden');
+            }
+        });
+
+        // Initialize UI on load
+        window.onload = function () {
+            renderSidebarThreads();
+            updateHiloModelUI();
+            updateHiloGenerationUI();
+        };
+    </script>
+</body>
+</html>
